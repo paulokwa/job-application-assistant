@@ -22,7 +22,7 @@ Before starting work, report:
 - Next gated action
 - What is already completed and must not be repeated
 
-Release gate: v2.0 has been accepted by Google. v3.0 was submitted to the Chrome Web Store on 2026-06-02 and approved by Google on 2026-06-04. v4.0 is the active release cycle, with Tab-Scoped Job Sessions and Draft Restore completed as v4.0 development work. Do not create or submit a v4.0 package unless the user explicitly confirms a release scope.
+Release gate: v2.0 has been accepted by Google. v3.0 was submitted to the Chrome Web Store on 2026-06-02 and approved by Google on 2026-06-04. v4.0.0 is published. v4.0.1 is the focused Gemini setup maintenance update and is ready for upload.
 
 ## Required reading reference
 

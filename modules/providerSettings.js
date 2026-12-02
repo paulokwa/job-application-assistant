@@ -28,11 +28,17 @@ export function normalizeProviderSettings(raw) {
 
 export async function loadProviderSettings() {
   const localData = await chrome.storage.local.get([PROVIDER_SETTINGS_KEY]);
-  if (localData[PROVIDER_SETTINGS_KEY]) {
-    return normalizeProviderSettings(localData[PROVIDER_SETTINGS_KEY]);
-  }
+  const settings = normalizeProviderSettings(localData[PROVIDER_SETTINGS_KEY]);
+  const gemini = settings.configs.gemini;
 
-  return normalizeProviderSettings(null);
+  // Older saved configs without a model implicitly used Gemini 2.5 Flash.
+  if (gemini?.apiKey && !gemini.modelName) {
+    settings.configs = {
+      ...settings.configs,
+      gemini: { ...gemini, modelName: 'gemini-2.5-flash' },
+    };
+  }
+  return settings;
 }
 
 export async function saveProviderSettings(settings) {

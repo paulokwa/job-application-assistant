@@ -4,7 +4,8 @@
 
 - v2.0 submitted to the Chrome Web Store on 2026-05-22 and accepted by Google.
 - v3.0 submitted to the Chrome Web Store on 2026-06-02 and approved by Google on 2026-06-04.
-- v4.0 packaged and submitted to the Chrome Web Store on 2026-06-09, pending Google approval. Manifest is at `4.0.0`. All 41 unit tests pass on main.
+- v4.0.0 is published on the Chrome Web Store. The approved store package matches `main` at `482ccc9`.
+- v4.0.1 is the focused Gemini setup maintenance update. The upload package is `job-application-assistant-v4.0.1.zip`, with manifest `4.0.1`.
 - v4.5 is the next planned release cycle. Scope is stability, security, and code-quality improvements. See ROADMAP.md for the planned v4.5 work items.
 
 ## Next Action Gate
@@ -42,7 +43,10 @@ Status:
 - [DONE] Both fix branches merged to main. All 41 unit tests pass.
 - [DONE] v4.0 submission zip created (`job-application-assistant-v4.0.0.zip`, 298 KB, runtime files only, 2026-06-09).
 - [DONE] v4.0 submitted to the Chrome Web Store (2026-06-09).
-- [WAITING] v4.0 approved by Google.
+- [DONE] v4.0.0 approved and published by Google.
+- [DONE] v4.0.1 Gemini setup fix implemented and locally verified.
+- [DONE] v4.0.1 package created and inspected locally.
+- [WAITING] v4.0.1 uploaded and submitted to the Chrome Web Store.
 - [WAITING] v4.5 release scope confirmed by user.
 
 Next planned work: v4.5 stability and security pass. See ROADMAP.md for the 6 planned v4.5 items. Do not begin v4.5 work until the user confirms scope.
@@ -204,7 +208,9 @@ Latest packaged extension code commit (2026-06-09) — all v4 fixes merged to ma
 
 The approved v3 zip is at `C:\Coding\job-application-assistant-v3.0.0.zip` (runtime files only, version `3.0.0`, no `debugger`/`downloads` permissions).
 
-The v4 submission zip is at `C:\Coding\job-application-assistant-v4.0.0.zip` (runtime files only, 298 KB, version `4.0.0`).
+The v4 submission zip is at `C:\Coding\job-application-assistant-v4.0.0.zip` (historical runtime package, version `4.0.0`).
+
+The v4.0.1 maintenance package is at `C:\Coding\Chrome Web Store Zips\Job Application Assistant\job-application-assistant-v4.0.1.zip` (runtime files only, version `4.0.1`).
 
 ## Do Not Repeat
 

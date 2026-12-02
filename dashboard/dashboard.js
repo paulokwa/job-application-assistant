@@ -10,6 +10,7 @@ import { extractJobInfoWithAI } from '../modules/jobInfoExtraction.js';
 import { loadProfile, loadProfileById, loadProfiles, saveProfile, switchProfile } from '../modules/profile.js';
 import { analyzeFit } from '../modules/fitAnalysis.js';
 import { buildAutofillMatches } from '../modules/autofillMatcher.js';
+import { DEFAULT_GEMINI_MODEL } from '../modules/provider.js';
 import { loadProviderSettings, saveProviderSettings } from '../modules/providerSettings.js';
 import {
   compactJobHistoryEntry,
@@ -5143,7 +5144,7 @@ function defaultModelForProvider(provider) {
   const defaults = {
     mock: 'sample generator',
     openai: 'gpt-4o-mini',
-    gemini: 'gemini-2.5-flash',
+    gemini: DEFAULT_GEMINI_MODEL,
     openrouter: 'anthropic/claude-3.5-haiku',
     ollama: 'llama3',
   };

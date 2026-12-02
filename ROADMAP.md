@@ -14,7 +14,7 @@ Version 2.0 was submitted to the Chrome Web Store on 2026-05-22 and accepted by 
 
 Version 3.0 was submitted to the Chrome Web Store on 2026-06-02 and approved by Google on 2026-06-04.
 
-Version 4.0 is packaged and submitted to the Chrome Web Store (2026-06-09), pending Google approval. The v4.0 zip (`job-application-assistant-v4.0.0.zip`) contains runtime files only. Manifest is at `4.0.0`. All 41 unit tests pass on main.
+Version 4.0.0 is published on the Chrome Web Store. A focused 4.0.1 Gemini setup maintenance package is ready for upload.
 
 Version 4.5 is the next planned release cycle. Scope is stability, security, and code-quality improvements rather than major new features. See v4.5 section below.
 
@@ -62,7 +62,9 @@ Version 4.5 is the next planned release cycle. Scope is stability, security, and
 - [DONE] ATS grounding guardrails added: `ATS_GROUNDING_RULE` constant, UI disclosure note.
 - [DONE] All 41 unit tests passing on main.
 - [DONE] v4.0 submission zip created (`job-application-assistant-v4.0.0.zip`, 298 KB, runtime files only).
-- [DONE] v4.0 submitted to the Chrome Web Store (2026-06-09), pending Google approval.
+- [DONE] v4.0.0 submitted to and published on the Chrome Web Store.
+- [DONE] v4.0.1 Gemini setup maintenance package created and locally verified.
+- [WAITING] v4.0.1 uploaded and submitted to the Chrome Web Store.
 
 ## v4.5 Planned Work
 

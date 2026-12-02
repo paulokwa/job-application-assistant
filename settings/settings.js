@@ -10,7 +10,7 @@ import {
   truncateText,
   wasTruncated,
 } from '../modules/storageLimits.js';
-import { callAI } from '../modules/provider.js';
+import { callAI, DEFAULT_GEMINI_MODEL } from '../modules/provider.js';
 import { mapError } from '../modules/errorMapper.js';
 import { validateOllamaEndpoint } from '../modules/url.js';
 import { esc } from '../modules/html.js';
@@ -24,6 +24,7 @@ let docSettings = {};
 let appPreferences = {};
 let profileDirty = false;
 let autofillStatusTimers = [];
+let providerTestController = null;
 
 const ALL_CHIPS = ['{docType}', '{company}', '{jobTitle}', '{name}', '{date}'];
 let activeChips = ['{docType}', '{company}', '{jobTitle}'];
@@ -47,7 +48,7 @@ const LOCKABLE_SECTIONS = Object.keys(SECTION_LABELS);
 const PROVIDER_MODELS = {
   mock: ['mock-basic'],
   openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo'],
-  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'],
+  gemini: [DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash'],
   openrouter: [
     'anthropic/claude-3.5-haiku',
     'anthropic/claude-3.5-sonnet',
@@ -159,7 +160,7 @@ let providerSelect, modelSelect, defaultTypeSelect, feedbackTypeSelect;
 const DEFAULT_MODELS = {
   mock: 'mock-basic',
   openai: 'gpt-4o-mini',
-  gemini: 'gemini-2.5-flash',
+  gemini: DEFAULT_GEMINI_MODEL,
   openrouter: 'anthropic/claude-3.5-haiku',
   ollama: 'llama3'
 };
@@ -260,10 +261,15 @@ async function init() {
   $('btn-close-ollama-help').addEventListener('click', hideOllamaHelp);
   $('ollama-help-overlay').addEventListener('click', e => { if (e.target === $('ollama-help-overlay')) hideOllamaHelp(); });
   
-  $('sel-provider').addEventListener('change', () => updateProviderVisibility(true));
+  $('sel-provider').addEventListener('change', updateProviderVisibility);
   $('sel-model').addEventListener('change', () => {
-    $('inp-custom-model').classList.toggle('hidden', $('sel-model').value !== 'custom');
+    clearConnectionResult();
+    $('group-custom-model').classList.toggle('hidden', $('sel-model').value !== 'custom');
   });
+  for (const id of ['inp-apikey', 'inp-custom-model', 'inp-endpoint']) {
+    $(id).addEventListener('input', clearConnectionResult);
+    $(id).addEventListener('change', clearConnectionResult);
+  }
   
   $('inp-separator').addEventListener('input', syncPatternInput);
   $('btn-test-provider').addEventListener('click', testConnection);
@@ -350,14 +356,15 @@ function populateProviderSection(s) {
   const provider = s.activeProvider || '';
   if (provider) providerSelect.setValue(provider, { silent: true });
   if (s.simulateFailure) $('sel-simulate-failure').value = s.simulateFailure;
-  updateProviderVisibility(false);
+  updateProviderVisibility();
 }
 
-function updateProviderVisibility(providerChanged = false) {
+function updateProviderVisibility() {
   const p = $('sel-provider').value;
   const isMock = p === 'mock';
   $('group-apikey').classList.toggle('hidden', isMock || p === 'ollama' || !p);
   $('group-endpoint').classList.toggle('hidden', p !== 'ollama');
+  $('hint-gemini-model-access').classList.toggle('hidden', p !== 'gemini');
 
   // Restore saved config for this provider when switching
   const config = (settings.configs || {})[p] || {};
@@ -393,9 +400,15 @@ function updateProviderVisibility(providerChanged = false) {
 }
 
 function updateModelDropdown(provider, preferredModel = '') {
-  if (!provider) return;
+  clearConnectionResult();
+  if (!provider) {
+    modelSelect.setOptions([], '');
+    $('group-custom-model').classList.add('hidden');
+    return;
+  }
   const storedModel = (settings.configs || {})[provider]?.modelName;
-  const currentVal  = preferredModel || storedModel || DEFAULT_MODELS[provider] || '';
+  const defaultModel = DEFAULT_MODELS[provider] || '';
+  const currentVal  = preferredModel || storedModel || defaultModel;
   const allModels   = PROVIDER_MODELS[provider] || [];
   const isCustom    = Boolean(currentVal && !allModels.includes(currentVal));
 
@@ -412,13 +425,9 @@ function updateModelDropdown(provider, preferredModel = '') {
   }
 
   modelSelect.setOptions(items, isCustom ? 'custom' : currentVal);
-
-  if (isCustom) {
-    $('inp-custom-model').value = currentVal;
-    $('inp-custom-model').classList.remove('hidden');
-  } else {
-    $('inp-custom-model').classList.add('hidden');
-  }
+  $('inp-custom-model').value = isCustom ? currentVal : '';
+  $('inp-custom-model').placeholder = defaultModel ? `e.g. ${defaultModel}` : '';
+  $('group-custom-model').classList.toggle('hidden', !isCustom);
 }
 
 function getOllamaEndpoint() {
@@ -447,6 +456,8 @@ async function detectOllamaModels() {
     }
 
     const data = await response.json();
+    if ($('sel-provider').value !== 'ollama' || getOllamaEndpoint() !== endpoint) return;
+
     const detectedModels = Array.isArray(data.models)
       ? data.models.map(model => model.name || model.model).filter(Boolean)
       : [];
@@ -476,21 +487,31 @@ async function detectOllamaModels() {
       ? 'Could not reach Ollama. Make sure it is running, extension access is allowed, and Ollama was restarted.'
       : (error.message || 'Could not reach Ollama. Make sure it is running and extension access is allowed.');
   } finally {
+    if ($('sel-provider').value !== 'ollama' || getOllamaEndpoint() !== endpoint) status.textContent = '';
     btn.disabled = false;
   }
 }
 
-async function saveProvider() {
+function readProviderForm() {
   const provider = $('sel-provider').value;
   const modelVal = $('sel-model').value;
   const modelName = modelVal === 'custom' ? $('inp-custom-model').value.trim() : modelVal;
-
-  const configs = { ...(settings.configs || {}) };
-  configs[provider] = {
-    apiKey:    $('inp-apikey').value.trim(),
+  return {
+    provider,
     modelName,
-    endpoint:  $('inp-endpoint').value.trim(),
+    apiKey: $('inp-apikey').value.trim(),
+    endpoint: $('inp-endpoint').value.trim(),
   };
+}
+
+async function saveProvider() {
+  const { provider, ...config } = readProviderForm();
+  if (provider === 'gemini' && !config.modelName) {
+    setConnectionResult('Enter a custom model name.', 'fail');
+    return;
+  }
+  const configs = { ...(settings.configs || {}) };
+  configs[provider] = config;
 
   settings = { ...settings, activeProvider: provider, configs, simulateFailure: $('sel-simulate-failure').value };
   await saveProviderSettings(settings);
@@ -504,29 +525,57 @@ async function saveProvider() {
   showToast('✅ AI settings saved');
 }
 
-async function testConnection() {
+function setConnectionResult(message, tone = '') {
   const result = $('test-result');
-  const provider = $('sel-provider').value;
-  if (provider === 'mock') {
-    result.textContent = '✅ Demo Mode — no API key needed!';
+  result.className = tone ? `test-result test-${tone}` : 'test-result';
+  result.textContent = message;
+}
+
+function clearConnectionResult() {
+  providerTestController?.abort();
+  providerTestController = null;
+  $('btn-test-provider').disabled = false;
+  setConnectionResult('');
+}
+
+async function testConnection() {
+  clearConnectionResult();
+  const testSettings = readProviderForm();
+  const { provider, apiKey, modelName } = testSettings;
+  if (!provider) {
+    setConnectionResult('Select an AI provider first.', 'fail');
     return;
   }
-  result.textContent = '⏳ Testing…';
+  if (provider === 'mock') {
+    setConnectionResult('Demo Mode is ready to use.', 'ok');
+    return;
+  }
+  if (provider !== 'ollama' && !apiKey) {
+    setConnectionResult('Enter your API key before testing the connection.', 'fail');
+    return;
+  }
+  if ($('sel-model').value === 'custom' && !modelName) {
+    setConnectionResult('Enter a custom model name.', 'fail');
+    return;
+  }
 
-  // Use current form values for testing, not just saved ones
-  const modelVal = $('sel-model').value;
-  const testSettings = {
-    provider,
-    apiKey: $('inp-apikey').value.trim(),
-    modelName: modelVal === 'custom' ? $('inp-custom-model').value.trim() : modelVal,
-    endpoint:  $('inp-endpoint').value.trim()
-  };
-
+  const controller = new AbortController();
+  providerTestController = controller;
+  const button = $('btn-test-provider');
+  button.disabled = true;
+  setConnectionResult('Testing…');
   try {
-    const response = await callAI('You are a test assistant.', 'Reply with: "Connected"', testSettings);
-    result.textContent = response ? '✅ Connected!' : '❌ Empty response';
-  } catch (e) {
-    result.textContent = `❌ Failed: ${mapError(e).message}`;
+    const response = await callAI('You are a test assistant.', 'Reply with: "Connected"', testSettings, controller.signal);
+    if (controller.signal.aborted) return;
+    if (response) setConnectionResult('Connected. To keep changes, click Save AI Settings.', 'ok');
+    else setConnectionResult('Connection test returned an empty response. Try again.', 'fail');
+  } catch (error) {
+    if (!controller.signal.aborted) setConnectionResult(mapError(error).message, 'fail');
+  } finally {
+    if (providerTestController === controller) {
+      providerTestController = null;
+      button.disabled = false;
+    }
   }
 }
 

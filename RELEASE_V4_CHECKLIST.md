@@ -1,8 +1,8 @@
 # v4.0 Release Checklist
 
-Version 4.0 is the active post-v3 release cycle. v3.0 was approved by Google on 2026-06-04. This checklist tracks v4.0 development, release gates, smoke tests, packaging, and Chrome Web Store submission steps.
+Version 4.0.0 is published. This checklist now records the focused 4.0.1 Gemini setup maintenance update.
 
-Do not bump `manifest.json`, create a v4.0 package, update the Chrome Web Store listing, or submit v4.0 unless the user explicitly confirms the v4.0 release scope and asks to proceed.
+The user confirmed the focused 4.0.1 update and requested packaging for submission.
 
 ## Release Gate
 
@@ -16,7 +16,10 @@ Do not bump `manifest.json`, create a v4.0 package, update the Chrome Web Store 
 - [WAITING] v4.0 submission zip created and inspected.
 - [WAITING] Chrome Web Store listing/privacy fields reviewed for v4.0 changes.
 - [WAITING] v4.0 submitted to the Chrome Web Store.
-- [WAITING] Google review outcome for v4.0.
+- [DONE] Google approved and published v4.0.0.
+- [DONE] Gemini setup fix verified locally.
+- [DONE] v4.0.1 package created and inspected.
+- [WAITING] Upload and submit v4.0.1 for review.
 
 ## Current v4.0 Candidate Scope
 

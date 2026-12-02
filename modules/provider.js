@@ -3,8 +3,7 @@
 
 import { validateOllamaEndpoint } from './url.js';
 
-
-
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 /**
  * Calls the configured AI provider with system + user prompts.
@@ -34,7 +33,7 @@ export async function callAI(systemPrompt, userPrompt, settings, signal) {
   switch (provider) {
     case 'mock':     return callMock(systemPrompt, userPrompt, settings);
     case 'openai':      return callOpenAI(systemPrompt, userPrompt, apiKey, modelName || 'gpt-4o-mini', signal);
-    case 'gemini':      return callGemini(systemPrompt, userPrompt, apiKey, modelName || 'gemini-2.5-flash', signal);
+    case 'gemini':      return callGemini(systemPrompt, userPrompt, apiKey, modelName || DEFAULT_GEMINI_MODEL, signal);
     case 'openrouter':  return callOpenRouter(systemPrompt, userPrompt, apiKey, modelName || 'anthropic/claude-3.5-haiku', signal);
     case 'ollama':      return callOllama(systemPrompt, userPrompt, endpoint || 'http://localhost:11434', modelName || 'llama3', signal);
     default:
@@ -85,49 +84,41 @@ async function callOpenAI(systemPrompt, userPrompt, apiKey, model, signal) {
 async function callGemini(systemPrompt, userPrompt, apiKey, model, signal) {
   if (!apiKey) throw new Error('Gemini API key is not set. Please configure it in Settings.');
 
-  if (!model || !/^[a-zA-Z0-9\-._/]+$/.test(model)) {
-    throw new Error(`Invalid Gemini model name: "${model}". Please check your model settings.`);
+  const modelId = typeof model === 'string' ? model.replace(/^models\//, '') : '';
+  if (modelId === apiKey || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(modelId)) {
+    throw new Error('Invalid Gemini model name. Choose a model or enter its ID under Custom model name.');
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`;
 
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents: [{ parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.7 },
     }),
     signal,
   });
 
+  if (response.status === 404) {
+    const nextStep = modelId === DEFAULT_GEMINI_MODEL
+      ? 'Check model access in Google AI Studio, then try a model your project can use.'
+      : `Check access in Google AI Studio, or select ${DEFAULT_GEMINI_MODEL} in Settings → AI Provider and test again.`;
+    throw new Error(`Gemini error 404: The selected model is unavailable for this project. ${nextStep}`);
+  }
+
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    let errMsg = err?.error?.message || response.statusText;
-    
-    // Auto-fetch available models if 404 to help the user
-    if (response.status === 404) {
-       try {
-         const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-         const listData = await listRes.json();
-         if (listData && listData.models) {
-            const valid = listData.models
-              .filter(m => m.supportedGenerationMethods?.includes("generateContent"))
-              .map(m => m.name.replace('models/', ''))
-              .slice(0, 10); // Show top 10
-            errMsg += `\n\nValid models detected for your key: ${valid.join(', ')}`;
-         }
-       } catch (e) {
-         // silently fail if we can't fetch models
-       }
-    }
-    
-    throw new Error(`Gemini error ${response.status}: ${errMsg}`);
+    const message = String(err?.error?.message || response.statusText).replaceAll(apiKey, '[redacted]');
+    throw new Error(`Gemini error ${response.status}: ${message}`);
   }
 
   const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  const parts = data.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts.filter(part => !part?.thought && typeof part?.text === 'string')
+    .map(part => part.text).join('').trim();
 }
 
 // ── OpenRouter ────────────────────────────────────────────────────────────

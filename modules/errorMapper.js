@@ -85,6 +85,15 @@ export function mapError(error) {
     };
   }
 
+  if (msg.startsWith('gemini error 403:')) {
+    return {
+      type: ErrorType.UNAUTHORIZED,
+      message: 'Google denied access. Check your API key and whether your project can use this model in Google AI Studio.',
+      action: 'settings',
+      settingsSection: 'provider',
+    };
+  }
+
   // 2. Billing / Payment
   if (msg.includes('billing') || msg.includes('payment')) {
     return {

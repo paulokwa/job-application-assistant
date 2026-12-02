@@ -77,12 +77,16 @@
             </div>
             <input type="hidden" id="sel-model" value="" />
           </div>
-          <input type="text" id="inp-custom-model" class="hidden" placeholder="e.g. anthropic/claude-3.5-haiku or gpt-4o" style="margin-top: 8px;" />
+          <div id="group-custom-model" class="field-group hidden">
+            <label for="inp-custom-model">Custom model name</label>
+            <input type="text" id="inp-custom-model" autocomplete="off" spellcheck="false" />
+          </div>
           <div id="ollama-model-tools" class="model-tools hidden">
             <button id="btn-detect-ollama-models" class="btn-secondary btn-sm" type="button">Detect installed models</button>
             <span id="ollama-model-status" class="test-result" role="status" aria-live="polite"></span>
           </div>
           <p class="field-hint">Select the AI model, or choose Custom to type your own.</p>
+          <p id="hint-gemini-model-access" class="field-hint hidden">Model access depends on your Google project. Check your tier and <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener noreferrer">Gemini API pricing</a>.</p>
         </div>
 
         <div id="group-endpoint" class="field-group hidden">

@@ -21,19 +21,13 @@ Do not remove this ID. It is not purely visual — JS depends on it.
 
 ---
 
-## 2. Gemini API returns 404 on generation
+## 2. Gemini API returns 404 on generation or Test Connection
 
-**Symptom:** Generation fails with `Gemini error 404` immediately after clicking Generate with a Gemini provider.
+Gemini can return a 404 when the selected model is retired or unavailable to the current Google project. Gemini's model catalog reports supported operations. A listed model can still reject generation for a particular project.
 
-**Root cause:** The model name stored in settings references a deprecated or renamed Gemini model (e.g. `gemini-2.0-flash-001` which was deprecated for new API keys). The 404 response body from Google's API lists valid models for the key.
+In Settings → AI Provider, choose `gemini-3.5-flash-lite` or another model your project can access. Click Test Connection, then click Save AI Settings if the test succeeds. The extension preserves existing saved choices. An older saved model outside the built-in list appears under Custom.
 
-**Fix:** In `settings/settings.js`, `PROVIDER_MODELS.gemini` should only list currently available models. As of the last update, valid models are:
-```js
-gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
-```
-The `DEFAULT_MODELS.gemini` default is `'gemini-2.5-flash'`. If users see 404, have them go to Settings → AI Provider, re-select Gemini, pick a model from the dropdown, and save.
-
-Note: `provider.js` already has a 404 fallback that fetches the list of valid models from the API and appends them to the error message, helping users self-diagnose.
+The built-in choices are `gemini-3.5-flash-lite` (the new default) and `gemini-3.8-flash`. Check current model access and project limits in Google AI Studio. [Google's model deprecations](https://aistudio.google.com/docs/deprecations) · [Gemini API pricing](https://aistudio.google.com/docs/pricing)
 
 ---
 
